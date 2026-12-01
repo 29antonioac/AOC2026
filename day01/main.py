@@ -1,4 +1,6 @@
 import os
+from collections import Counter
+from functools import reduce
 from pathlib import Path
 
 import typer
@@ -27,18 +29,30 @@ def read_input(path: Path) -> str:
 
 def parse_input(input_data: str) -> list[str]:
     return input_data.strip().splitlines()
+    
+def get_counter(input_data: str) -> list[tuple[int, int]]:
+    parsed = [int(n) for n in parse_input(input_data)]
+    counter = sorted(
+        list(Counter(parsed).items()),
+        key=lambda item: item[-1],
+    )
+    return counter
 
 
 @timer()
 def part1(input_data: str) -> str:
-    result = "0"
+    counter = get_counter(input_data)
+    top_n = [item[0] for item in counter[-3:]]
+    result = reduce(lambda x,y: x*y, top_n)
 
     return result
 
 
 @timer()
 def part2(input_data: str) -> str:
-    result = "0"
+    counter = get_counter(input_data)
+    bottom_n = [item[0] for item in counter[:3]]
+    result = reduce(lambda x,y: x*y, bottom_n)
 
     return result
 
