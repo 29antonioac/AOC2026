@@ -15,6 +15,9 @@ LEADERBOARD = os.getenv("BOARD_ID")
 
 console = Console()
 
+WAYPOINTS = {c: idx for idx, c in enumerate("roygbv")}
+
+
 
 def read_input(path: Path) -> str:
     """Read input from a file and return its contents."""
@@ -28,18 +31,47 @@ def read_input(path: Path) -> str:
 def parse_input(input_data: str) -> list[str]:
     return input_data.strip().splitlines()
 
+def count_steps(parsed_input: list[int]) -> int:
+    result = 0
+    current_position = 0
+    for n in parsed_input:
+        # print(f"next is {n}")
+        steps = (n - current_position) % len(WAYPOINTS)
+        if steps == 0:
+            steps = len(WAYPOINTS)
+        # print(f"steps is {steps}")
+        result += steps
+        # print(f"Result is {result}")
+        current_position = n
+    return result
 
 @timer()
 def part1(input_data: str) -> str:
-    result = "0"
+    parsed_input = [
+        WAYPOINTS[c] 
+        for c in parse_input(input_data)[0]
+    ]
+    
+    result = count_steps(parsed_input)
+    
 
-    return result
+    return str(result)
 
 
 @timer()
 def part2(input_data: str) -> str:
-    result = "0"
+    parsed_input = [
+        WAYPOINTS[c] 
+        for c in parse_input(input_data)[0]
+    ]
+    
+    sorted_input = sorted(
+        parsed_input,
+        key=lambda v: 99 if v == 0 else v,
+        reverse=True,
+    )
 
+    result = count_steps(sorted_input)
     return result
 
 
