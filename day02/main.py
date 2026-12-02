@@ -67,7 +67,7 @@ def part2(input_data: str) -> str:
     
     sorted_input = sorted(
         parsed_input,
-        key=lambda v: 99 if v == 0 else v,
+        key=lambda v: len(WAYPOINTS)+1 if v == 0 else v,
         reverse=True,
     )
 
