@@ -1,6 +1,7 @@
 import os
+from dataclasses import dataclass
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, combinations_with_replacement
 from pathlib import Path
 
 import typer
@@ -30,6 +31,8 @@ def read_input(path: Path) -> str:
 def parse_input(input_data: str) -> list[list[str]]:
     return [c for c in input_data.strip().splitlines()]
     
+    
+    
 def distance(p1: tuple[int, int], p2: tuple[int, int]) -> int:
     """
     Returns square of Euclidean distance between two points in 2D space
@@ -45,7 +48,7 @@ def part1(input_data: str) -> str:
     parsed_input = parse_input(input_data)
     n_rows = len(parsed_input)
     n_cols = len(parsed_input[0])
-    print(f"{n_rows=},{n_cols=}")
+    # print(f"{n_rows=},{n_cols=}")
     
     limit = min(n_rows, n_cols)
     n_trees = 0
@@ -77,17 +80,37 @@ def part2(input_data: str) -> str:
         [(row, col) for row in range(n_rows) for col in range(n_cols) if parsed_input[row][col] == '#'],
         key=lambda tree: (tree[0], tree[1]),
     )
+    trees_set = set(trees)
     
     n_squares = 0
-    for combination in combinations(trees, 4):
+    squares = set()
+    for (p,q) in combinations(trees, 2):
         # Antonio's Theorem
-        # For each 4-tree combination, if the distances' frequency is [4,2], it's a square
+        # For each pair of trees, check both orthogonal extensions looking for a square
+        for i in [1,-1]:
+            # Indexes are flipped on purpose to get the orthogonal vectors
+            v1 = (-i*(q[1] - p[1]), i*(q[0] - p[0]))
+            
+            # After rotating the vector, apply to both points to extend the line to a square
+            new_p = (p[0] + v1[0], p[1] + v1[1])
+            new_q = (q[0] + v1[0], q[1] + v1[1])
+            
+            
+            # Checking if we got out of bounds is cheaper than checking for existence of the tuple in the set
+            if not all(0 <= pp < n_rows for pp in new_p):
+                continue
+                
+            if not all(0 <= qq < n_rows for qq in new_q):
+                continue
         
-        #print(f"{combination=}")
-        distance_freqs = set(Counter([distance(p,q) for p, q in combinations(combination, 2)]).values())
-        #print(f"{distance_freqs=}")
-        if distance_freqs == set([4,2]):
-            n_squares += 1        
+            
+            # If both new points are trees, it's a square!
+            # We keep them as a sorted tuple to be hashable
+            if new_p in trees_set and new_q in trees_set:
+                new_square = tuple(sorted([p, q, new_p, new_q], key=lambda tree: (tree[0], tree[1])))
+                if new_square not in squares:
+                    squares.add(new_square)
+                    n_squares += 1        
 
     return n_squares
 
