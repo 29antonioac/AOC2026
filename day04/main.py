@@ -203,12 +203,6 @@ def count_minimum_instructions_linear(barcode: str, min_to_try: int = 1) -> int:
         # print(distinct)
         return 1
     
-    # If there are more known than unknowns, the distinct knowns
-    if len(known) >= len(barcode) - len(known):
-        return n_distinct
-    
-    # print(f"Barcode {barcode}")
-    
     
     for min_instructions in range(n_distinct, barcode_length):
         # print(f"Testing with {min_instructions}")
@@ -236,6 +230,7 @@ def count_minimum_instructions_linear(barcode: str, min_to_try: int = 1) -> int:
         
         if valid:
             return min_instructions
+    return min_instructions
             
     print(f"Barcode {barcode} not with solution????")
                 
