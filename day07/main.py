@@ -1,4 +1,7 @@
 import os
+from abc import abstractmethod
+from collections import defaultdict
+from functools import cache
 from pathlib import Path
 
 import typer
@@ -25,33 +28,103 @@ def read_input(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def parse_input(input_data: str) -> list[str]:
-    return input_data.strip().splitlines()
+def parse_input(input_data: str) -> dict:
+   
+    instructions = defaultdict(list)
+    for line in input_data.strip().splitlines():
+        if "is at" in line:
+            point, _, location = line.partition(" is at ")
+            real, _, imag = location.partition(",")
+            instructions[point].append(complex(real=int(real), imag=int(imag)))
+        else:
+            point, _, location = line.partition(" is ")
+            if "from" in location:
+                translation, _, origin = location.partition(" from ")
+                real, _, imag = translation.partition(",")
+                instructions[point].append((origin, complex(real=int(real), imag=int(imag))))
+                if point != 'X' and point != 'SHOVEL':
+                    # pass
+                    if point == "DV":
+                        print(line)
+                    instructions[origin].append((point, complex(real=-int(real), imag=-int(imag))))
+            else:
+                between1, _, between2 = location.replace("between ", "").partition(" and ")
+                instructions[point].append((between1, between2))
+    
+    return instructions
 
+
+coords = dict()
+seen = []
+found_known = 0
+
+def resolve_point(instructions, point_label: str):
+    global found_known
+    knowns_to_check = ["KNHJVG", "DV", "MMHS", "DKBH", "CSBB"]
+
+    if point_label in knowns_to_check:
+        found_known += 1
+    
+    points = instructions.get(point_label)
+    print(f"Resolving {point_label} -> {points}")
+    if found_known >= len(knowns_to_check):
+        raise RuntimeError(f"CYCLING from {point_label} -> {points}")
+    
+    print(f"{seen=}")
+    for idx, point in enumerate(points[::-1]):
+        if point[0] not in seen:
+            seen.append(point[0])
+            break
+    print(f"Checking point[{idx}] {point}")
+    #print(f"{coords=}")
+    
+    if point in coords:
+        print(f"This point {point}:{coords[point]} has already been resolved")
+        return coords[point]
+           
+    match point:
+        case complex() as p:
+            resolved = p
+        case (str(p1), str(p2)):
+            resolved = (resolve_point(instructions, p1) + resolve_point(instructions, p2)) / 2
+        case (str(p1), complex() as p2):
+            resolved = resolve_point(instructions, p1) + p2
+        case other:
+            raise ValueError("Something went wrong")
+    coords[point] = resolved
+    return resolved
 
 @timer()
 def part1(input_data: str) -> str:
-    result = "0"
+    instructions = parse_input(input_data)
+    
+    # Recursive function from the shovel
+    shovel = resolve_point(instructions, "SHOVEL")
+    return f"{int(shovel.real)},{int(shovel.imag)}"
 
-    return result
 
 
 @timer()
 def part2(input_data: str) -> str:
-    result = "0"
-
-    return result
+    instructions = parse_input(input_data)
+    
+    # Recursive function from the shovel
+    shovel = resolve_point(instructions, "X")
+    return f"{int(shovel.real)},{int(shovel.imag)}"
 
 
 def main(submit: bool = False):
-    part_functions = [part1, part2]
+    part_functions = [
+        # part1, 
+        part2,
+    ]
 
     day_input = get_puzzle_input(YEAR, DAY)
     test_input = read_input(Path("test_input.txt"))
 
     for idx, part in enumerate(part_functions):
-        test_result = part(test_input)
-        console.print(f"Part {idx + 1} Test Result: {test_result}")
+        #test_result = part(test_input)
+        #console.print(f"Part {idx + 1} Test Result: {test_result}")
 
         result: str = part(day_input)
         console.print(f"Part {idx + 1} Result: {result}")
