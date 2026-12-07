@@ -4,6 +4,9 @@ from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
+from sympy import sympify, Symbol, I, re, im
+from sympy import solve
+from sympy.parsing.sympy_parser import parse_expr
 import typer
 from elf import (
     get_puzzle_input,
@@ -35,53 +38,46 @@ def parse_input(input_data: str) -> dict:
         if "is at" in line:
             point, _, location = line.partition(" is at ")
             real, _, imag = location.partition(",")
-            instructions[point].append(complex(real=int(real), imag=int(imag)))
+            instructions[point] = complex(real=int(real), imag=int(imag))
         else:
             point, _, location = line.partition(" is ")
             if "from" in location:
                 translation, _, origin = location.partition(" from ")
                 real, _, imag = translation.partition(",")
-                instructions[point].append((origin, complex(real=int(real), imag=int(imag))))
-                if point != 'X' and point != 'SHOVEL':
-                    # pass
-                    if point == "DV":
-                        print(line)
-                    instructions[origin].append((point, complex(real=-int(real), imag=-int(imag))))
+                instructions[point] = (origin, complex(real=int(real), imag=int(imag)))
             else:
                 between1, _, between2 = location.replace("between ", "").partition(" and ")
-                instructions[point].append((between1, between2))
+                instructions[point] = (between1, between2)
+    
+    return instructions
+    
+def parse_input_sympy(input_data: str) -> dict:
+    instructions = []
+    for line in input_data.strip().splitlines():
+        if "is at" in line:
+            point, _, location = line.partition(" is at ")
+            real, _, imag = location.partition(",")
+            p = Symbol(point)
+            instructions.append(complex(real=int(real), imag=int(imag)) - p)
+        else:
+            point, _, location = line.partition(" is ")
+            if "from" in location:
+                translation, _, origin = location.partition(" from ")
+                real, _, imag = translation.partition(",")
+                o, t, p = Symbol(origin), complex(real=int(real), imag=int(imag)), Symbol(point)
+                instructions.append(o + (int(real)+int(imag)*I) - p)
+            else:
+                between1, _, between2 = location.replace("between ", "").partition(" and ")
+                s1, s2, p = Symbol(between1), Symbol(between2), Symbol(point)
+                instructions.append((s1 + s2) / 2 - p)
     
     return instructions
 
 
-coords = dict()
-seen = []
-found_known = 0
-
 def resolve_point(instructions, point_label: str):
-    global found_known
-    knowns_to_check = ["KNHJVG", "DV", "MMHS", "DKBH", "CSBB"]
-
-    if point_label in knowns_to_check:
-        found_known += 1
     
-    points = instructions.get(point_label)
-    print(f"Resolving {point_label} -> {points}")
-    if found_known >= len(knowns_to_check):
-        raise RuntimeError(f"CYCLING from {point_label} -> {points}")
-    
-    print(f"{seen=}")
-    for idx, point in enumerate(points[::-1]):
-        if point[0] not in seen:
-            seen.append(point[0])
-            break
-    print(f"Checking point[{idx}] {point}")
-    #print(f"{coords=}")
-    
-    if point in coords:
-        print(f"This point {point}:{coords[point]} has already been resolved")
-        return coords[point]
-           
+    point = instructions.get(point_label)
+ 
     match point:
         case complex() as p:
             resolved = p
@@ -91,7 +87,6 @@ def resolve_point(instructions, point_label: str):
             resolved = resolve_point(instructions, p1) + p2
         case other:
             raise ValueError("Something went wrong")
-    coords[point] = resolved
     return resolved
 
 @timer()
@@ -106,16 +101,17 @@ def part1(input_data: str) -> str:
 
 @timer()
 def part2(input_data: str) -> str:
-    instructions = parse_input(input_data)
+    instructions = parse_input_sympy(input_data)
+
+        
+    solution = solve(instructions, dict=True)[0][Symbol("X")]
     
-    # Recursive function from the shovel
-    shovel = resolve_point(instructions, "X")
-    return f"{int(shovel.real)},{int(shovel.imag)}"
+    return f"{int(re(solution))},{int(im(solution))}"
 
 
 def main(submit: bool = False):
     part_functions = [
-        # part1, 
+        part1, 
         part2,
     ]
 
