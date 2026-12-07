@@ -103,9 +103,8 @@ def part1(input_data: str) -> str:
 def part2(input_data: str) -> str:
     instructions = parse_input_sympy(input_data)
 
-        
+    # Solve the system of linear equations with sympy
     solution = solve(instructions, dict=True)[0][Symbol("X")]
-    
     return f"{int(re(solution))},{int(im(solution))}"
 
 
