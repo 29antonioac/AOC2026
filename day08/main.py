@@ -15,6 +15,41 @@ LEADERBOARD = os.getenv("BOARD_ID")
 
 console = Console()
 
+class PasswordGenerator:
+    def __init__(self, seed: str, start: int, length: int):
+        self.seed = seed
+        self.start = start
+        self.length = length
+        self.password = None
+        self.extended = False
+    
+    def __str__(self):
+        return f"{self.seed=} - {self.start=} - {self.length=} - {self.password=}"
+        
+    def extend_start(self):
+        if not self.extended:
+            self.start += 100000000000000
+            self.extended = True
+        
+    
+    def generate(self):
+        if self.password is not None:
+            return self.password
+        
+        password_parts = [self.seed]
+        step = 1
+        
+        password = "".join(password_parts)
+        
+        while len(password) < self.start + self.length:
+            print(f"{step=} - {len(password)=}/{(self.start + self.length)=}")
+            new_piece = password[step-1:2*step-1][::-1]
+            password_parts.append(new_piece)
+            password = "".join(password_parts)
+            step += 1
+        
+        self.password = password[self.start - 1:self.start - 1 + self.length]
+        return self.password
 
 def read_input(path: Path) -> str:
     """Read input from a file and return its contents."""
@@ -25,20 +60,36 @@ def read_input(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def parse_input(input_data: str) -> list[str]:
-    return input_data.strip().splitlines()
+def parse_input(input_data: str) -> PasswordGenerator:
+    lines = input_data.strip().splitlines()
+    
+    seed = lines[0].split("Seed: ")[-1]
+    start = int(lines[1].split("Password start: ")[-1])
+    length = int(lines[2].split("Password length: ")[-1])
+    
+    return PasswordGenerator(
+        seed, start, length,
+    )
+
 
 
 @timer()
 def part1(input_data: str) -> str:
-    result = "0"
+    generator = parse_input(input_data)
+    generator.generate()
+    
+    result = generator.password
 
     return result
 
 
 @timer()
 def part2(input_data: str) -> str:
-    result = "0"
+    generator = parse_input(input_data)
+    generator.extend_start()
+    generator.generate()
+    
+    result = generator.password
 
     return result
 
